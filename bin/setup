@@ -1,0 +1,53 @@
+#!/usr/bin/env node
+/* eslint-disable */
+// Setup do lab-insurtech-nestjs.
+// Equivalente ao bin/setup do projeto Ruby — instala deps, prepara DB, roda testes.
+
+const { execSync } = require('child_process');
+const fs = require('fs');
+const path = require('path');
+
+function run(cmd, opts = {}) {
+  console.log(`\n== ${opts.label || cmd} ==`);
+  try {
+    execSync(cmd, { stdio: 'inherit', cwd: __dirname + '/..' });
+  } catch (err) {
+    if (opts.allowFail) {
+      console.warn(`⚠ ${cmd} falhou — continuando.`);
+      return;
+    }
+    process.exit(1);
+  }
+}
+
+function checkNodeVersion() {
+  const required = 22;
+  const actual = parseInt(process.versions.node.split('.')[0], 10);
+  if (actual < required) {
+    console.error(
+      `❌ Node ${required}+ é obrigatório. Você está usando v${process.versions.node}.`,
+    );
+    process.exit(1);
+  }
+  console.log(`✓ Node v${process.versions.node}`);
+}
+
+console.log('Setup do lab-insurtech-nestjs (SafeCover)');
+console.log('==========================================');
+
+checkNodeVersion();
+
+run('npm install --no-audit --no-fund', { label: 'Instalando dependências' });
+
+// Garantir que storage/ existe
+const storageDir = path.join(__dirname, '..', 'storage');
+if (!fs.existsSync(storageDir)) {
+  fs.mkdirSync(storageDir, { recursive: true });
+}
+
+run('npm run db:reset', { label: 'Preparando banco de dados (migrate + seed)', allowFail: true });
+
+run('npm test', { label: 'Rodando suite de testes' });
+
+console.log('\n✓ Setup completo.');
+console.log('  Próximo passo: `npm run start:dev` para subir o servidor.');
